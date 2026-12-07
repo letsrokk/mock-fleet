@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "**"
+  pull_request:
   workflow_call:
     inputs:
       build_all:
@@ -33,14 +34,17 @@ jobs:
   changes:
     name: Detect changed modules
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pull-requests: read
 
     outputs:
-      proxy: ${{ inputs.build_all || steps.filter.outputs.proxy == 'true' }}
-      api: ${{ inputs.build_all || steps.filter.outputs.api == 'true' }}
-      mcp: ${{ inputs.build_all || steps.filter.outputs.mcp == 'true' }}
-      mock_ops: ${{ inputs.build_all || steps.filter.outputs.mock_ops == 'true' }}
-      dash: ${{ inputs.build_all || steps.filter.outputs.dash == 'true' }}
-      wiremock_matrix: ${{ inputs.build_all || steps.filter.outputs.wiremock_matrix == 'true' }}
+      proxy: ${{ inputs.build_all || steps.filter.outputs.workflow == 'true' || steps.filter.outputs.proxy == 'true' }}
+      api: ${{ inputs.build_all || steps.filter.outputs.workflow == 'true' || steps.filter.outputs.api == 'true' }}
+      mcp: ${{ inputs.build_all || steps.filter.outputs.workflow == 'true' || steps.filter.outputs.mcp == 'true' }}
+      mock_ops: ${{ inputs.build_all || steps.filter.outputs.workflow == 'true' || steps.filter.outputs.mock_ops == 'true' }}
+      dash: ${{ inputs.build_all || steps.filter.outputs.workflow == 'true' || steps.filter.outputs.dash == 'true' }}
+      wiremock_matrix: ${{ inputs.build_all || steps.filter.outputs.workflow == 'true' || steps.filter.outputs.wiremock_matrix == 'true' }}
 
     steps:
       - name: Checkout
@@ -54,27 +58,23 @@ jobs:
         with:
           base: ${{ github.event.created && github.event.repository.default_branch || github.ref }}
           filters: |
+            workflow:
+              - '${{ github.event_name == 'pull_request' && '.github/workflows/**' || '.github/workflows/build.yml' }}'
             proxy:
               - 'fleet-proxy/**'
-              - '.github/workflows/build.yml'
             api:
               - 'fleet-api/**'
-              - '.github/workflows/build.yml'
             mcp:
               - 'fleet-mcp/**'
               - 'fleet-api/mvnw'
               - 'fleet-api/.mvn/**'
-              - '.github/workflows/build.yml'
             mock_ops:
               - 'fleet-mock-ops/**'
-              - '.github/workflows/build.yml'
             wiremock_matrix:
               - 'fleet-api/tests/verify-wiremock-option-matrix.sh'
               - 'fleet-api/src/main/resources/wiremock-option-compatibility.json'
-              - '.github/workflows/build.yml'
             dash:
               - 'fleet-dash/**'
-              - '.github/workflows/build.yml'
 
   fleet-proxy:
     name: Build fleet-proxy
