@@ -118,6 +118,28 @@ jobs:
           path: fleet-proxy/target/quarkus-app
           if-no-files-found: error
 
+      - &setup-qemu
+        name: Set up QEMU
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: docker/setup-qemu-action@v4.4.0
+        with:
+          platforms: arm64
+
+      - &setup-buildx
+        name: Set up Docker Buildx
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Build Docker image
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: fleet-proxy
+          file: fleet-proxy/src/main/docker/Dockerfile.jvm
+          platforms: linux/amd64,linux/arm64
+          push: false
+          outputs: type=cacheonly
+
   fleet-api:
     name: Build fleet-api
     needs: changes
@@ -160,6 +182,19 @@ jobs:
           path: fleet-api/target/quarkus-app
           if-no-files-found: error
 
+      - *setup-qemu
+      - *setup-buildx
+
+      - name: Build Docker image
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: fleet-api
+          file: fleet-api/src/main/docker/Dockerfile.jvm
+          platforms: linux/amd64,linux/arm64
+          push: false
+          outputs: type=cacheonly
+
   fleet-mcp:
     name: Build fleet-mcp
     needs: changes
@@ -199,6 +234,19 @@ jobs:
           name: fleet-mcp-package
           path: fleet-mcp/target/quarkus-app
           if-no-files-found: error
+
+      - *setup-qemu
+      - *setup-buildx
+
+      - name: Build Docker image
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: fleet-mcp
+          file: fleet-mcp/src/main/docker/Dockerfile.jvm
+          platforms: linux/amd64,linux/arm64
+          push: false
+          outputs: type=cacheonly
 
   fleet-mock-ops:
     name: Build fleet-mock-ops
@@ -242,6 +290,19 @@ jobs:
           path: fleet-mock-ops/target/quarkus-app
           if-no-files-found: error
 
+      - *setup-qemu
+      - *setup-buildx
+
+      - name: Build Docker image
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: fleet-mock-ops
+          file: fleet-mock-ops/src/main/docker/Dockerfile.jvm
+          platforms: linux/amd64,linux/arm64
+          push: false
+          outputs: type=cacheonly
+
   fleet-dash:
     name: Build fleet-dash
     needs: changes
@@ -279,6 +340,19 @@ jobs:
           name: fleet-dash-package
           path: fleet-dash/dist
           if-no-files-found: error
+
+      - *setup-qemu
+      - *setup-buildx
+
+      - name: Build Docker image
+        if: ${{ github.event_name == 'pull_request' }}
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: fleet-dash
+          file: fleet-dash/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: false
+          outputs: type=cacheonly
 
   wiremock-matrix:
     name: Verify WireMock option matrix
