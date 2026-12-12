@@ -34,6 +34,7 @@ export type OptionCatalogView = {
   wireMockVersion: string;
   catalogStatus: "supported" | "newer_unresearched";
   options: OptionDefinition[];
+  advancedOptionNames?: string[];
 };
 
 export type ApplyMode = "futureOnly" | "restartActive";

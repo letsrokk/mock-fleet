@@ -52,7 +52,7 @@
     { "name": "--disable-http" },
     { "name": "--disable-http2-plain", "minimumVersion": "3.5.0" },
     { "name": "--disable-http2-tls", "minimumVersion": "3.5.0" },
-    { "name": "--disable-optimize-xml-factories-loading", "maximumVersion": "3.12.1", "advertisedWhenUnsupported": true },
+    { "name": "--disable-optimize-xml-factories-loading" },
     { "name": "--disable-request-logging" },
     { "name": "--disable-response-templating", "minimumVersion": "3.2.0" },
     { "name": "--disable-strict-http-headers" },

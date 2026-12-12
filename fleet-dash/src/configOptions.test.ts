@@ -248,6 +248,31 @@ describe("config option helpers", () => {
     expect(draft.rawArgs).toBe("--unknown-option 1");
   });
 
+  it("round-trips a saved advanced option and accepts it for the selected version", () => {
+    const config = {
+      options: ["--root-dir", "/some --path with spaces"],
+      resources: emptyResources
+    };
+    const draft = draftFromConfig(config, definitions);
+
+    expect(draft.rawArgs).toBe('--root-dir "/some --path with spaces"');
+    expect(incompatibleDraftOptionNames(config.options, draft, definitions, ["--root-dir"])).toEqual([]);
+    expect(optionsFromDraft(draft, definitions)).toEqual(['--root-dir "/some --path with spaces"']);
+    expect(draftFromConfig({ ...config, options: ['--root-dir="/some --path with spaces"'] }, definitions)
+      .rawArgs).toBe('--root-dir="/some --path with spaces"');
+  });
+
+  it("keeps advanced options inherited when saving an unrelated control", () => {
+    const baseline = { options: ["--root-dir", "/inherited path"], resources: emptyResources };
+    const draft = draftFromConfig({
+      ...baseline,
+      options: [...baseline.options, "--match-headers", "Accept"]
+    }, definitions, baseline);
+    draft.flags["--verbose"] = true;
+
+    expect(optionsFromDraft(draft, definitions, baseline)).toEqual(["--verbose", "--match-headers Accept"]);
+  });
+
   it("passes advanced arguments through for authoritative server validation", () => {
     expect(optionsFromDraft({
       flags: {},

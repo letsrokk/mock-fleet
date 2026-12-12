@@ -100,10 +100,11 @@ class WireMockConfigResourceTest {
                 .get("/__fleet/api/config/options")
         .then()
                 .statusCode(200)
-                .body("size()", is(3))
+                .body("size()", is(4))
                 .body("wireMockVersion", is("3.7.0"))
                 .body("catalogStatus", is("supported"))
                 .body("options[0].name", is("--verbose"))
+                .body("advancedOptionNames[0]", is("--record-mappings"))
                 .body("options[0].available", nullValue())
                 .body("options[0].compatibility", nullValue())
                 .body("options[0].versionRanges", nullValue());
@@ -291,7 +292,7 @@ class WireMockConfigResourceTest {
         return new WireMockConfigService.OptionCatalogView(version, status, List.of(
                 new WireMockConfigService.PublicOptionDefinition(
                         "--verbose", "Verbose logging", "flag", "Logging", "Log more detail to stdout.",
-                        List.of(), null, null)));
+                        List.of(), null, null)), List.of("--record-mappings"));
     }
 
     private WireMockConfigService.ConfigMutationResult mutation(String mode, MockLifecycleStatus lifecycle) {
