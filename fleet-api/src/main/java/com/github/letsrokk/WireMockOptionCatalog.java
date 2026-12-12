@@ -17,6 +17,22 @@ public final class WireMockOptionCatalog {
             "--key-manager-password",
             "--truststore-password");
 
+    private static final Set<String> STRUCTURED_OPTIONS = Set.of(
+            "--max-request-journal-entries", "--logged-response-body-size-limit", "--no-request-journal",
+            "--proxy-all", "--proxy-via", "--allow-proxy-targets", "--deny-proxy-targets", "--proxy-timeout",
+            "--preserve-host-header", "--preserve-user-agent-proxy-header", "--supported-proxy-encodings",
+            "--max-http-client-connections", "--disable-connection-reuse",
+            "--enable-browser-proxying", "--proxy-pass-through", "--trust-proxy-target", "--trust-all-proxy-targets",
+            "--enable-stub-cors", "--disable-gzip", "--use-chunked-encoding", "--disable-strict-http-headers",
+            "--disable-http2-plain", "--disable-http2-tls",
+            "--global-response-templating", "--disable-response-templating", "--max-template-cache-entries",
+            "--permitted-system-keys", "--local-response-templating",
+            "--verbose", "--disable-request-logging", "--print-all-network-traffic", "--disable-banner",
+            "--container-threads", "--jetty-acceptor-threads", "--jetty-accept-queue-size",
+            "--jetty-header-request-size", "--jetty-header-response-size", "--jetty-idle-timeout",
+            "--jetty-stop-timeout", "--async-response-enabled", "--async-response-threads", "--webhook-threadpool-size",
+            "--disable-extensions-scanning", "--disable-optimize-xml-factories-loading");
+
     private static final List<OptionDefinition> DEFINITIONS = List.of(
             input("--admin-api-basic-auth", "Admin API basic authentication", "Security", "Requires HTTP Basic authentication for WireMock Admin API calls."),
             flag("--admin-api-require-https", "Require HTTPS for Admin API", "Security", "Requires HTTPS for WireMock Admin API calls."),
@@ -103,6 +119,11 @@ public final class WireMockOptionCatalog {
 
     static List<OptionDefinition> baseDefinitions() {
         return DEFINITIONS;
+    }
+
+    static boolean isStructuredOption(String name, WireMockVersion version) {
+        return STRUCTURED_OPTIONS.contains(name)
+                && (!"--local-response-templating".equals(name) || version.compareTo(new WireMockVersion(3, 2, 0)) < 0);
     }
 
     static boolean isSensitive(String name) {

@@ -26,6 +26,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -248,6 +249,17 @@ class WireMockConfigServiceTest {
         assertEquals("3.13.2", catalog.wireMockVersion());
         assertEquals("supported", catalog.catalogStatus());
         assertTrue(catalog.options().stream().anyMatch(option -> "--verbose".equals(option.name())));
+        assertTrue(catalog.options().stream().anyMatch(option -> "--max-request-journal-entries".equals(option.name())
+                && "Request Journal and Recording".equals(option.group())));
+        assertTrue(catalog.options().stream().anyMatch(option -> "--disable-http2-tls".equals(option.name())
+                && "HTTP Responses".equals(option.group())));
+        assertTrue(catalog.options().stream().anyMatch(option -> "--disable-optimize-xml-factories-loading".equals(option.name())));
+        Set<String> advancedOnly = Set.of("--record-mappings", "--match-headers", "--filename-template",
+                "--root-dir", "--local-response-templating");
+        assertTrue(catalog.advancedOptionNames().containsAll(advancedOnly));
+        assertTrue(catalog.options().stream().noneMatch(option -> advancedOnly.contains(option.name())));
+        assertTrue(service.optionCatalog("3.1.0").options().stream()
+                .anyMatch(option -> "--local-response-templating".equals(option.name())));
         assertTrue(catalog.options().stream().noneMatch(option -> "--timeout".equals(option.name())));
         assertTrue(catalog.options().stream().noneMatch(option -> Set.of(
                 "--admin-api-basic-auth",
@@ -257,6 +269,7 @@ class WireMockConfigServiceTest {
                 "--truststore-password",
                 "--help",
                 "--version").contains(option.name())));
+        assertFalse(catalog.advancedOptionNames().contains("--keystore-password"));
         assertTrue(catalog.options().stream().allMatch(option -> option.name() != null
                 && option.label() != null
                 && option.kind() != null

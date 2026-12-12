@@ -55,7 +55,7 @@ export function groupOptions(options: OptionDefinition[]) {
   return Array.from(grouped.entries());
 }
 
-export function draftFromConfig(config: ConfigData, definitions: OptionDefinition[]): DraftConfig {
+export function draftFromConfig(config: ConfigData, definitions: OptionDefinition[], baseline?: ConfigData): DraftConfig {
   const draft = emptyDraft();
   const valueOptions = new Set(definitions.filter((option) => option.kind !== "flag").map((option) => option.name));
   const flagOptions = new Set(definitions.filter((option) => option.kind === "flag").map((option) => option.name));
@@ -95,7 +95,10 @@ export function draftFromConfig(config: ConfigData, definitions: OptionDefinitio
     }
   }
 
-  draft.rawArgs = rawArgs.join(" ");
+  if (rawArgs.length > 0) {
+    const rawText = rawArgs.map(quoteArg).join(" ");
+    draft.rawArgs = baseline ? overrideOptions([rawText], baseline.options).map(quoteArg).join(" ") : rawText;
+  }
   draft.requests = { ...config.resources.requests };
   draft.limits = { ...config.resources.limits };
   return draft;
@@ -131,7 +134,31 @@ export function resourcesFromDraft(draft: DraftConfig, baseline?: ConfigData): R
 }
 
 export function splitArgs(value: string) {
-  return value.match(/(?:[^\s"]+|"[^"]*")+/g)?.map((token) => token.replace(/^"|"$/g, "")) ?? [];
+  const tokens: string[] = [];
+  let token = "";
+  let quote = "";
+  let escaped = false;
+  for (const character of value) {
+    if (escaped) {
+      token += character;
+      escaped = false;
+    } else if (character === "\\") {
+      escaped = true;
+    } else if (quote) {
+      if (character === quote) quote = "";
+      else token += character;
+    } else if (character === '"' || character === "'") {
+      quote = character;
+    } else if (/\s/.test(character)) {
+      if (token) tokens.push(token);
+      token = "";
+    } else {
+      token += character;
+    }
+  }
+  if (escaped) token += "\\";
+  if (token) tokens.push(token);
+  return tokens;
 }
 
 export function overrideOptions(effectiveOptions: string[], baselineOptions: string[]) {
@@ -151,8 +178,12 @@ export function hasOption(options: string[], name: string) {
   return parseOptionEntries(options).some((entry) => entry.name === name);
 }
 
-export function incompatibleOptionNames(options: string[], definitions: OptionDefinition[]) {
-  const known = new Set(definitions.map((definition) => definition.name));
+export function incompatibleOptionNames(
+  options: string[],
+  definitions: OptionDefinition[],
+  advancedOptionNames: string[] = []
+) {
+  const known = new Set([...definitions.map((definition) => definition.name), ...advancedOptionNames]);
   return Array.from(new Set(parseOptionEntries(options)
     .map((entry) => entry.name)
     .filter((name): name is string => name !== null && !known.has(name)))).sort();
@@ -161,7 +192,8 @@ export function incompatibleOptionNames(options: string[], definitions: OptionDe
 export function incompatibleDraftOptionNames(
   savedOptions: string[],
   draft: DraftConfig,
-  definitions: OptionDefinition[]
+  definitions: OptionDefinition[],
+  advancedOptionNames?: string[]
 ) {
   const structuredOptions = [
     ...Object.entries(draft.flags)
@@ -172,7 +204,7 @@ export function incompatibleDraftOptionNames(
       .map(([name, value]) => `${name}=${value.trim()}`)
   ];
   const rawArgs = draft.rawArgs.trim() ? [draft.rawArgs.trim()] : [];
-  return incompatibleOptionNames([...savedOptions, ...structuredOptions, ...rawArgs], definitions);
+  return incompatibleOptionNames([...savedOptions, ...structuredOptions, ...rawArgs], definitions, advancedOptionNames);
 }
 
 export function recordsEqual(left: Record<string, string>, right: Record<string, string>) {
@@ -212,6 +244,13 @@ function normalizeOptions(options: string[]) {
     const trimmed = option.trim();
     return trimmed.startsWith("--") ? splitArgs(trimmed) : [option];
   });
+}
+
+function quoteArg(token: string) {
+  const equalsIndex = token.startsWith("--") ? token.indexOf("=") : -1;
+  const prefix = token.slice(0, equalsIndex + 1);
+  const value = token.slice(equalsIndex + 1);
+  return /[\s"'\\]/.test(value) ? prefix + '"' + value.replace(/["\\]/g, "\\$&") + '"' : token;
 }
 
 function parseOptionEntries(options: string[]) {

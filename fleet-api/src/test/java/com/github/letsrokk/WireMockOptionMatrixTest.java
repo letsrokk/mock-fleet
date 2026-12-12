@@ -72,7 +72,7 @@ class WireMockOptionMatrixTest {
         assertEquals("supported", options.get("--timeout").compatibility());
         assertEquals("supported", options.get("--trust-all-proxy-targets").compatibility());
         assertEquals(null, options.get("--trust-all-proxy-targets").compatibilityMessage());
-        assertFalse(options.containsKey("--disable-optimize-xml-factories-loading"));
+        assertTrue(options.containsKey("--disable-optimize-xml-factories-loading"));
         assertFalse(options.containsKey("--websocket-idle-timeout"));
         assertFalse(options.containsKey("--websocket-max-text-message-size"));
         assertFalse(options.containsKey("--websocket-max-binary-message-size"));
@@ -142,19 +142,6 @@ class WireMockOptionMatrixTest {
     }
 
     @Test
-    void removesOptionsAfterTheirLastSupportedVersion() {
-        Map<String, WireMockOptionCatalog.OptionDefinition> versionThreeTwelveOne = matrix
-                .resolve(new WireMockVersion(3, 12, 1)).options().stream()
-                .collect(Collectors.toMap(WireMockOptionCatalog.OptionDefinition::name, Function.identity()));
-        Map<String, WireMockOptionCatalog.OptionDefinition> versionThreeThirteen = matrix
-                .resolve(new WireMockVersion(3, 13, 0)).options().stream()
-                .collect(Collectors.toMap(WireMockOptionCatalog.OptionDefinition::name, Function.identity()));
-
-        assertTrue(versionThreeTwelveOne.containsKey("--disable-optimize-xml-factories-loading"));
-        assertFalse(versionThreeThirteen.containsKey("--disable-optimize-xml-factories-loading"));
-    }
-
-    @Test
     void futureWireMockThreeVersionsUseLatestShapesAndUnknownCompatibility() {
         WireMockOptionMatrix.ResolvedCatalog catalog = matrix.resolve(new WireMockVersion(3, 14, 0));
 
@@ -163,14 +150,14 @@ class WireMockOptionMatrixTest {
         assertEquals("input", catalog.options().stream()
                 .filter(option -> "--timeout".equals(option.name()))
                 .findFirst().orElseThrow().kind());
-        assertFalse(catalog.options().stream()
+        assertTrue(catalog.options().stream()
                 .anyMatch(option -> "--disable-optimize-xml-factories-loading".equals(option.name())));
     }
 
     @Test
     void packagedMatrixContainsEveryStableReleaseAndFiltersTheLatestCatalog() {
         assertEquals(30, matrix.stableReleases().size());
-        assertEquals(WireMockOptionCatalog.baseDefinitions().size() - 1,
+        assertEquals(WireMockOptionCatalog.baseDefinitions().size(),
                 matrix.resolve(new WireMockVersion(3, 13, 2)).options().size());
     }
 

@@ -179,7 +179,7 @@ export default function App() {
       setSelectedMockId(nextSelected);
       if (nextSelected && catalog && !preserveDraft) {
         const mock = nextData.mocks.find((item) => item.mockId === nextSelected);
-        setDraft(draftFromConfig(mock?.effective ?? emptyConfig(), catalog.options));
+        setDraft(draftFromConfig(mock?.effective ?? emptyConfig(), catalog.options, mock?.baseline));
         setDraftWireMockVersion(target.draftWireMockVersion);
         setConfigDirty(false);
       } else if (nextSelected === null) {
@@ -231,7 +231,7 @@ export default function App() {
       setConfigCatalogState({ configView: data, optionCatalog: catalog });
       setSelectedMockId(mockId);
       const mock = mockId === null ? null : data.mocks.find((item) => item.mockId === mockId);
-      setDraft(catalog ? draftFromConfig(mock?.effective ?? emptyConfig(), catalog.options) : emptyDraft());
+      setDraft(catalog ? draftFromConfig(mock?.effective ?? emptyConfig(), catalog.options, mock?.baseline) : emptyDraft());
       setDraftWireMockVersion(target?.draftWireMockVersion ?? null);
       setConfigDirty(false);
       setError(null);
@@ -1097,7 +1097,8 @@ export default function App() {
       ? incompatibleDraftOptionNames(
         [...selectedMock.baseline.options, ...selectedMock.user.options, ...selectedMock.effective.options],
         draft,
-        catalog.options
+        catalog.options,
+        catalog.advancedOptionNames
       )
       : [];
     const advancedArgsCollapsed = collapsedOptionGroups.has(ADVANCED_ARGS_GROUP_NAME);

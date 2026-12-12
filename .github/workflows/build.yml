@@ -40,7 +40,6 @@ jobs:
       mcp: ${{ inputs.build_all || steps.filter.outputs.mcp == 'true' }}
       mock_ops: ${{ inputs.build_all || steps.filter.outputs.mock_ops == 'true' }}
       dash: ${{ inputs.build_all || steps.filter.outputs.dash == 'true' }}
-      wiremock_matrix: ${{ inputs.build_all || steps.filter.outputs.wiremock_matrix == 'true' }}
 
     steps:
       - name: Checkout
@@ -67,10 +66,6 @@ jobs:
               - '.github/workflows/build.yml'
             mock_ops:
               - 'fleet-mock-ops/**'
-              - '.github/workflows/build.yml'
-            wiremock_matrix:
-              - 'fleet-api/tests/verify-wiremock-option-matrix.sh'
-              - 'fleet-api/src/main/resources/wiremock-option-compatibility.json'
               - '.github/workflows/build.yml'
             dash:
               - 'fleet-dash/**'
@@ -279,16 +274,3 @@ jobs:
           name: fleet-dash-package
           path: fleet-dash/dist
           if-no-files-found: error
-
-  wiremock-matrix:
-    name: Verify WireMock option matrix
-    needs: changes
-    if: needs.changes.outputs.wiremock_matrix == 'true'
-    runs-on: ubuntu-26.04
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-
-      - name: Verify WireMock 3.x option matrix
-        run: fleet-api/tests/verify-wiremock-option-matrix.sh

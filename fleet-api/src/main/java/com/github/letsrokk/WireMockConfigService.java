@@ -21,6 +21,7 @@ import jakarta.ws.rs.core.Response;
 import io.quarkus.runtime.Startup;
 import org.jboss.logging.Logger;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -502,10 +503,20 @@ public class WireMockConfigService {
                     "WireMock version must be an exact WireMock 3.x semantic version.",
                     Map.of("version", requestedVersion == null ? "" : requestedVersion));
         }
-        return new OptionCatalogView(catalog.version().toString(), catalog.rangeStatus(), catalog.options().stream()
-                .filter(WireMockOptionCatalog.OptionDefinition::available)
-                .map(PublicOptionDefinition::from)
-                .toList());
+        List<PublicOptionDefinition> options = new ArrayList<>();
+        List<String> advancedOptionNames = new ArrayList<>();
+        for (WireMockOptionCatalog.OptionDefinition option : catalog.options()) {
+            if (!option.available()) {
+                continue;
+            }
+            if (WireMockOptionCatalog.isStructuredOption(option.name(), catalog.version())) {
+                options.add(PublicOptionDefinition.from(option));
+            } else {
+                advancedOptionNames.add(option.name());
+            }
+        }
+        return new OptionCatalogView(catalog.version().toString(), catalog.rangeStatus(), List.copyOf(options),
+                List.copyOf(advancedOptionNames));
     }
 
     public record ConfigView(String resourceVersion, List<String> mockIds, List<String> savedMockIds,
@@ -514,7 +525,7 @@ public class WireMockConfigService {
     }
 
     public record OptionCatalogView(String wireMockVersion, String catalogStatus,
-                                    List<PublicOptionDefinition> options) {
+                                    List<PublicOptionDefinition> options, List<String> advancedOptionNames) {
     }
 
     public record PublicOptionDefinition(String name, String label, String kind, String group, String description,
